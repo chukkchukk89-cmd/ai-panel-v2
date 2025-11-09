@@ -1,0 +1,13 @@
+diff --git a/node_modules/@langchain/langgraph/dist/setup/async_local_storage.js b/node_modules/@langchain/langgraph/dist/setup/async_local_storage.js
+index 50a9c85..984be93 100644
+--- a/node_modules/@langchain/langgraph/dist/setup/async_local_storage.js
++++ b/node_modules/@langchain/langgraph/dist/setup/async_local_storage.js
+@@ -1,6 +1,5 @@
+ import { AsyncLocalStorageProviderSingleton } from "@langchain/core/singletons";
+-import { AsyncLocalStorage } from "node:async_hooks";
+ export function initializeAsyncLocalStorageSingleton() {
+-    AsyncLocalStorageProviderSingleton.initializeGlobalInstance(new AsyncLocalStorage());
++    // Do nothing in browser environment
+ }
+ //# sourceMappingURL=async_local_storage.js.map
+\ No newline at end of file

@@ -1,0 +1,73 @@
+import { useState, useRef, useCallback } from 'react';
+import { Message } from '../ChatMessage';
+import { Bot } from '../types';
+
+export const useConversation = (apiKey: string) => {
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [isThinking, setIsThinking] = useState(false);
+    const chatContainerRef = useRef<HTMLDivElement>(null);
+    const [autoScroll, setAutoScroll] = useState(true);
+    const [showScrollButton, setShowScrollButton] = useState(false);
+
+    const handleSendMessage = useCallback(async (text: string, bots: Bot[], selectedBots: Set<string>) => {
+        if (!text.trim()) return;
+
+        const userMessage: Message = {
+            id: Date.now().toString(),
+            speakerId: 'user',
+            text: text,
+        };
+
+        setMessages(prev => [...prev, userMessage]);
+        setIsThinking(true);
+
+        try {
+            // TODO: Replace with actual backend API call
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    topic: text,
+                    api_key: apiKey
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+
+            const data = await response.json();
+
+            const botMessage: Message = {
+                id: (Date.now() + 1).toString(),
+                speakerId: 'maestro', // Or determine speaker from response
+                text: data.response,
+            };
+            setMessages(prev => [...prev, botMessage]);
+
+        } catch (error) {
+            console.error("Error fetching from backend:", error);
+            const errorMessage: Message = {
+                id: (Date.now() + 1).toString(),
+                speakerId: 'maestro',
+                text: "Sorry, I encountered an error. Please check the console for details.",
+            };
+            setMessages(prev => [...prev, errorMessage]);
+        } finally {
+            setIsThinking(false);
+        }
+    }, [apiKey]);
+
+    return {
+        messages,
+        isThinking,
+        chatContainerRef,
+        autoScroll,
+        setAutoScroll,
+        showScrollButton,
+        setShowScrollButton,
+        handleSendMessage,
+    };
+};
