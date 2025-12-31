@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { PlusIcon } from './Icons';
-import { readFileAsText } from '../utils/files';
+import { readAndChunkFile } from '../utils/files'; // Changed from readFileAsText
 import { UploadedFile } from '../types';
 
 interface FileUploaderProps {
@@ -17,12 +17,12 @@ export const FileUploader: React.FC<FileUploaderProps> = ({ onFileUpload, disabl
     const uploadedFiles: UploadedFile[] = [];
     for (const file of Array.from(files)) {
       try {
-        const content = await readFileAsText(file);
+        const chunks = await readAndChunkFile(file); // Changed from content = await readFileAsText(file)
         uploadedFiles.push({
           id: `${file.name}-${Date.now()}`,
           fileName: file.name,
           size: file.size,
-          content: content,
+          chunks: chunks, // Changed from content: content,
         });
       } catch (error) {
         console.error(`Error reading file ${file.name}:`, error);
@@ -56,7 +56,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({ onFileUpload, disabl
     e.stopPropagation();
     setIsDragging(false);
     if (!disabled) {
-      handleFiles(.dataTransfer.files);
+      handleFiles(e.dataTransfer.files);
     }
   }, [disabled, handleFiles]);
   

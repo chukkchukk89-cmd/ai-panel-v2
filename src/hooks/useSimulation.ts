@@ -11,6 +11,8 @@ export interface Speaker {
     avatar: string;
 }
 
+const MAX_FILE_CONTEXT_LENGTH = 4000; // Roughly 1000 tokens for file context
+
 export const useSimulation = (agents: Agent[], agentConfigs: AgentConfig[], openAiApiKey: string, uploadedFiles: UploadedFile[]) => {
     const [isSessionActive, setIsSessionActive] = useState(false);
     const [messages, setMessages] = useState<ConversationMessage[]>([]);
@@ -26,7 +28,17 @@ export const useSimulation = (agents: Agent[], agentConfigs: AgentConfig[], open
         setMessages(prev => [...prev, { id: uuidv4(), role, content }]);
     };
 
-    const getFileContext = () => uploadedFiles.map(f => `### ${f.name}\n${f.content}`).join('\n\n');
+    const getFileContext = () => {
+        let fullContext = uploadedFiles.map(f => {
+            const fileContent = f.chunks.join('\n\n'); // Join all chunks for now
+            return `### ${f.fileName}\n${fileContent}`;
+        }).join('\n\n');
+
+        if (fullContext.length > MAX_FILE_CONTEXT_LENGTH) {
+            fullContext = fullContext.substring(0, MAX_FILE_CONTEXT_LENGTH) + '...\n(Context truncated due to length)';
+        }
+        return fullContext;
+    };
 
     const startSimulation = (userObjective: string) => {
         setIsSessionActive(true);

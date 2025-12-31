@@ -2,6 +2,23 @@
 
 export type Role = 'user' | 'assistant' | 'Maestro' | 'Researcher' | 'Developer' | string;
 
+export interface Task {
+    title: string;
+    description: string;
+    status: 'pending' | 'in progress' | 'completed' | 'failed';
+}
+
+export interface Milestone {
+    title: string;
+    description: string;
+    tasks: Task[];
+}
+
+export interface Project {
+    title: string;
+    milestones: Milestone[];
+}
+
 export interface Agent {
     id: string;
     role: Role;
@@ -37,5 +54,6 @@ export interface UploadedFile {
     id: string;
     fileName: string;
     size: number;
-    content: string;
+    chunks: string[];
+    summary?: string; // Optional: for a high-level summary of the entire file
 }

@@ -1,5 +1,5 @@
 // prompts/bots/projectTurn.ts
-import { MaestroPromptContext } from '../../types';
+import { MaestroPromptContext, UploadedFile } from '../../types'; // Added UploadedFile
 import {
   getMasterContext,
   getAgentAssignment,
@@ -24,7 +24,7 @@ export const buildProjectTurnPrompt = (context: MaestroPromptContext): string =>
     sessionGoal,
     maestroMemory,
     agentMemory,
-    docContext,
+    uploadedFiles, // Changed from docContext
     currentMilestone,
     lastTurns
   } = context;
@@ -42,7 +42,7 @@ export const buildProjectTurnPrompt = (context: MaestroPromptContext): string =>
   promptParts.push(getMasterContext(sessionGoal, maestroMemory));
   promptParts.push(getAgentAssignment(agent));
   promptParts.push(getAgentMemory(agent, agentMemory));
-  promptParts.push(getUploadedDocsContext(docContext));
+  promptParts.push(getUploadedDocsContext(uploadedFiles)); // Changed from docContext
   promptParts.push(getCurrentObjective(mode, undefined, currentMilestone));
   promptParts.push(getRoleSpecificGuidance(agent.id));
   promptParts.push(getRecentConversation(lastTurns, agents));

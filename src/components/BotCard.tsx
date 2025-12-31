@@ -47,6 +47,13 @@ export const BotCard: React.FC<{ bot: Bot; isSelected: boolean; onSelect: (id: s
                 <div>
                     <h3 className="font-semibold text-white text-sm">{bot.name}</h3>
                     <p className="text-xs text-gray-400">{bot.description}</p>
+                    {/* Display Role and Backstory */}
+                    <p className="text-xs text-gray-400 mt-1">
+                        <span className="font-semibold">Role:</span> {bot.role}
+                    </p>
+                    <p className="text-xs text-gray-400 mt-1">
+                        <span className="font-semibold">Backstory:</span> {bot.backstory}
+                    </p>
                 </div>
             </div>
              {isSelected && (

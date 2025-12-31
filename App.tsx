@@ -18,6 +18,7 @@ import { Bot } from './src/types';
 import { Boardroom } from './src/components/Boardroom'; // Import Boardroom component
 import { Project } from './src/types/project'; // Import Project type
 import { ProjectMode } from './src/components/ProjectMode'; // Import ProjectMode component
+import { ProjectList } from './src/components/ProjectList'; // Import ProjectList component
 
 
 // NOTE: In a real application, user data and session tokens would be handled
@@ -82,10 +83,10 @@ const NavArrow: React.FC<{ direction: 'left' | 'right'; onClick: () => void; isV
 // --- DATA & STATE ---
 
 const initialBots: Bot[] = [
-    { id: 'pragmatist', name: 'The Pragmatist', description: "Efficient and grounded, using cost-effective models.", avatar: <Avatar icon={<PragmatistIcon />} />, tokenLimit: 300 },
-    { id: 'analyst', name: 'The Analyst', description: "Data-driven and logical.", avatar: <Avatar icon={<AnalystIcon />} />, tokenLimit: 300 },
-    { id: 'devils-advocate', name: "The Devil's Advocate", description: "Critical and contrarian.", avatar: <Avatar icon={<DevilsAdvocateIcon />} />, tokenLimit: 300 },
-    { id: 'creative', name: 'The Creative', description: "Imaginative and unconventional.", avatar: <Avatar icon={<CreativeIcon />} />, tokenLimit: 300 },
+    { id: 'pragmatist', name: 'The Pragmatist', description: "Efficient and grounded, using cost-effective models.", role: "Efficiency Expert", backstory: "Specializes in optimizing workflows and resource allocation, always seeking the most practical solutions.", avatar: <Avatar icon={<PragmatistIcon />} />, tokenLimit: 300 },
+    { id: 'analyst', name: 'The Analyst', description: "Data-driven and logical.", role: "Data Scientist", backstory: "Transforms raw data into actionable insights, identifying patterns and trends to inform decisions.", avatar: <Avatar icon={<AnalystIcon />} />, tokenLimit: 300 },
+    { id: 'devils-advocate', name: "The Devil's Advocate", description: "Critical and contrarian.", role: "Critical Thinker", backstory: "Challenges assumptions and uncovers potential flaws, ensuring robustness and considering all angles.", avatar: <Avatar icon={<DevilsAdvocateIcon />} />, tokenLimit: 300 },
+    { id: 'creative', name: 'The Creative', description: "Imaginative and unconventional.", role: "Innovator", backstory: "Generates novel ideas and explores unconventional approaches, fostering out-of-the-box thinking.", avatar: <Avatar icon={<CreativeIcon />} />, tokenLimit: 300 },
 ];
 
 const speakerDetails: { [key: string]: { name: string; avatar: React.ReactNode; color: string; } } = {
@@ -159,13 +160,26 @@ const CenterPanel: React.FC<{ user: User; selectedBots: Set<string>, bots: Bot[]
                             disabled={true}
                         />
                     </div>
-                    <button
-                        onClick={onOpenSettings} // New prop for opening settings
-                        className="absolute top-4 right-4 p-2 rounded-full text-gray-400 hover:bg-gray-700 hover:text-cyan-400 transition-colors"
-                        aria-label="System Settings"
-                    >
-                        <SettingsIcon />
-                    </button>
+                    <div className="absolute top-4 right-4 flex gap-2">
+                        <button
+                            onClick={() => {
+                                setShowProjectList(!showProjectList);
+                                setShowProjectCreation(false); // Hide project creation if showing project list
+                                setShowProjectView(false); // Hide project view if showing project list
+                            }}
+                            className="p-2 rounded-full text-gray-400 hover:bg-gray-700 hover:text-cyan-400 transition-colors"
+                            aria-label={showProjectList ? "Show Chat" : "Show My Projects"}
+                        >
+                            {showProjectList ? 'Chat' : 'My Projects'}
+                        </button>
+                        <button
+                            onClick={onOpenSettings} // New prop for opening settings
+                            className="p-2 rounded-full text-gray-400 hover:bg-gray-700 hover:text-cyan-400 transition-colors"
+                            aria-label="System Settings"
+                        >
+                            <SettingsIcon />
+                        </button>
+                    </div>
                 </div>
                 <div className="relative flex-1 overflow-hidden">
                      <div 
@@ -245,6 +259,12 @@ const MainLayout: React.FC<{ user: User; onLogout: () => void; isConfigured: boo
         setShowProjectView(false);
         setCurrentProject(null);
     };
+
+    const handleUpdateCurrentProject = (updatedProject: Project) => {
+        setCurrentProject(updatedProject);
+    };
+
+
     
     const [bots, setBots] = useState<Bot[]>(initialBots);
     const [selectedBots, setSelectedBots] = useState<Set<string>>(new Set(['pragmatist']));
@@ -367,6 +387,7 @@ const MainLayout: React.FC<{ user: User; onLogout: () => void; isConfigured: boo
                                             project={currentProject}
                                             onExit={handleExitProjectView}
                                             geminiApiKey={geminiApiKey}
+                                            onUpdateProject={handleUpdateCurrentProject}
                                         />
                                     </div>
                                 ) : showProjectCreation && projectGoal ? (
@@ -376,6 +397,13 @@ const MainLayout: React.FC<{ user: User; onLogout: () => void; isConfigured: boo
                                             initialGoal={projectGoal}
                                             onProjectCreated={handleProjectCreationComplete}
                                             onCancel={handleProjectCreationComplete}
+                                        />
+                                    </div>
+                                ) : showProjectList ? (
+                                    <div className="w-full h-full flex-shrink-0">
+                                        <ProjectList
+                                            onProjectSelect={handleProjectSelect}
+                                            geminiApiKey={geminiApiKey}
                                         />
                                     </div>
                                 ) : (
@@ -395,6 +423,7 @@ const MainLayout: React.FC<{ user: User; onLogout: () => void; isConfigured: boo
                                     project={currentProject}
                                     onExit={handleExitProjectView}
                                     geminiApiKey={geminiApiKey}
+                                    onUpdateProject={handleUpdateCurrentProject}
                                 />
                             </div>
                         ) : showProjectCreation && projectGoal ? (
@@ -406,6 +435,13 @@ const MainLayout: React.FC<{ user: User; onLogout: () => void; isConfigured: boo
                                     onCancel={handleProjectCreationComplete}
                                 />
                              </div>
+                        ) : showProjectList ? (
+                            <div className="w-full flex-shrink-0 lg:w-auto lg:flex-[2] z-20">
+                                <ProjectList
+                                    onProjectSelect={handleProjectSelect}
+                                    geminiApiKey={geminiApiKey}
+                                />
+                            </div>
                         ) : (
                             <CenterPanel user={user} selectedBots={selectedBots} bots={bots} geminiApiKey={geminiApiKey} onOpenSettings={() => { console.log("Opening API Key Setup from CenterPanel"); setShowApiKeySetup(true); }} onPromoteToProject={handlePromoteToProject} />
                         )}

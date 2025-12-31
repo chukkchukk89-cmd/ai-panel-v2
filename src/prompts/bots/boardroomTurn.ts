@@ -1,5 +1,5 @@
 // prompts/bots/boardroomTurn.ts
-import { MaestroPromptContext } from '../../types';
+import { MaestroPromptContext, UploadedFile } from '../../types'; // Added UploadedFile
 import {
   getMasterContext,
   getAgentAssignment,
@@ -21,7 +21,7 @@ export const constructBoardroomPrompt = (context: MaestroPromptContext): string 
     sessionGoal,
     maestroMemory,
     agentMemory,
-    docContext,
+    uploadedFiles, // Changed from docContext
     currentItineraryItem,
     lastTurns,
     dynamicWeights, // New: For adaptive reasoning
@@ -44,7 +44,7 @@ export const constructBoardroomPrompt = (context: MaestroPromptContext): string 
   promptParts.push(getMasterContext(sessionGoal, maestroMemory));
   promptParts.push(getAgentAssignment(agent));
   promptParts.push(getAgentMemory(agent, agentMemory));
-  promptParts.push(getUploadedDocsContext(docContext));
+  promptParts.push(getUploadedDocsContext(uploadedFiles)); // Changed from docContext
   promptParts.push(getAvailableTools(tools)); // Support for function calling
   promptParts.push(getCurrentObjective(mode, currentItineraryItem));
   promptParts.push(getRecentConversation(lastTurns, agents));

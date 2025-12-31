@@ -36,7 +36,7 @@ export const useConversation = (apiKey: string) => {
         }
 
         try {
-            const response = await fetch('/api/chat', {
+            const response = await fetch(import.meta.env.VITE_API_BASE_URL + '/api/chat', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -48,7 +48,15 @@ export const useConversation = (apiKey: string) => {
             });
 
             if (!response.ok) {
-                throw new Error('Network response was not ok');
+                let errorDetail = 'Unknown error';
+                try {
+                    const errorJson = await response.json();
+                    errorDetail = errorJson.detail || JSON.stringify(errorJson);
+                } catch (jsonError) {
+                    // response was not JSON, use status text
+                    errorDetail = response.statusText;
+                }
+                throw new Error(`Backend error (${response.status}): ${errorDetail}`);
             }
 
             const data = await response.json();
@@ -63,12 +71,12 @@ export const useConversation = (apiKey: string) => {
             };
             setMessages(prev => [...prev, botMessage]);
 
-        } catch (error) {
+        } catch (error: any) { // Catch any error thrown, including the custom Error above
             console.error("Error fetching from backend:", error);
             const errorMessage: Message = {
                 id: (Date.now() + 1).toString(),
                 speakerId: 'maestro',
-                text: "Sorry, I encountered an error. Please check the console for details.",
+                text: `Error: ${error.message}`, // Display the specific error message
             };
             setMessages(prev => [...prev, errorMessage]);
         } finally {

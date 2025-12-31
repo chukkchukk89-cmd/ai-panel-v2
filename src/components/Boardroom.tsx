@@ -28,7 +28,7 @@ export const Boardroom: React.FC<BoardroomProps> = ({
     setError(null);
 
     try {
-      const response = await fetch('/api/create-project', {
+      const response = await fetch(import.meta.env.VITE_API_BASE_URL + '/api/create-project', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
