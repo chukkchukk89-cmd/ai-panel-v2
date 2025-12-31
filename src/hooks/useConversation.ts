@@ -21,8 +21,21 @@ export const useConversation = (apiKey: string) => {
         setMessages(prev => [...prev, userMessage]);
         setIsThinking(true);
 
+        // Client-side cache check
+        const cachedResponse = localStorage.getItem(text);
+        if (cachedResponse) {
+            const cachedData = JSON.parse(cachedResponse);
+            const botMessage: Message = {
+                id: (Date.now() + 1).toString(),
+                speakerId: 'maestro',
+                text: cachedData.response + " (cached)",
+            };
+            setMessages(prev => [...prev, botMessage]);
+            setIsThinking(false);
+            return;
+        }
+
         try {
-            // TODO: Replace with actual backend API call
             const response = await fetch('/api/chat', {
                 method: 'POST',
                 headers: {
@@ -39,6 +52,9 @@ export const useConversation = (apiKey: string) => {
             }
 
             const data = await response.json();
+
+            // Save to client-side cache
+            localStorage.setItem(text, JSON.stringify(data));
 
             const botMessage: Message = {
                 id: (Date.now() + 1).toString(),

@@ -15,6 +15,9 @@ import { ChatControls, ConversationMode } from './src/components/ChatControls';
 import { ChatInput } from './src/components/ChatInput';
 import { useConversation } from './src/hooks/useConversation';
 import { Bot } from './src/types';
+import { Boardroom } from './src/components/Boardroom'; // Import Boardroom component
+import { Project } from './src/types/project'; // Import Project type
+import { ProjectMode } from './src/components/ProjectMode'; // Import ProjectMode component
 
 
 // NOTE: In a real application, user data and session tokens would be handled
@@ -94,7 +97,7 @@ const speakerDetails: { [key: string]: { name: string; avatar: React.ReactNode; 
 
 // --- MAIN LAYOUT COMPONENTS ---
 
-const CenterPanel: React.FC<{ user: User; selectedBots: Set<string>, bots: Bot[], geminiApiKey: string, onOpenSettings: () => void }> = ({ user, selectedBots, bots, geminiApiKey, onOpenSettings }) => {
+const CenterPanel: React.FC<{ user: User; selectedBots: Set<string>, bots: Bot[], geminiApiKey: string, onOpenSettings: () => void, onPromoteToProject?: (goal: string) => void }> = ({ user, selectedBots, bots, geminiApiKey, onOpenSettings, onPromoteToProject }) => {
     const {
         messages,
         isThinking,
@@ -177,6 +180,7 @@ const CenterPanel: React.FC<{ user: User; selectedBots: Set<string>, bots: Bot[]
                                     message={msg}
                                     details={details}
                                     isStreaming={isThinking && i === messages.length - 1}
+                                    onPromoteToProject={onPromoteToProject} // Pass down the prop
                                 />
                             );
                         })}
@@ -216,6 +220,31 @@ const MainLayout: React.FC<{ user: User; onLogout: () => void; isConfigured: boo
     const previousPanel = useRef(1);
     const isMobile = useWindowSize();
     const [showApiKeySetup, setShowApiKeySetup] = useState(false);
+    
+    // Project Mode States
+    const [showProjectCreation, setShowProjectCreation] = useState(false);
+    const [projectGoal, setProjectGoal] = useState<string | null>(null);
+    const [showProjectView, setShowProjectView] = useState(false); // New state for project view
+    const [currentProject, setCurrentProject] = useState<Project | null>(null); // New state for current project
+
+    const handlePromoteToProject = (goal: string) => {
+        setProjectGoal(goal);
+        setShowProjectCreation(true);
+    };
+
+    const handleProjectCreationComplete = (projectData?: Project) => { // Updated to accept projectData
+        setShowProjectCreation(false);
+        setProjectGoal(null);
+        if (projectData) {
+            setCurrentProject(projectData);
+            setShowProjectView(true);
+        }
+    };
+
+    const handleExitProjectView = () => { // New handler to exit project view
+        setShowProjectView(false);
+        setCurrentProject(null);
+    };
     
     const [bots, setBots] = useState<Bot[]>(initialBots);
     const [selectedBots, setSelectedBots] = useState<Set<string>>(new Set(['pragmatist']));
@@ -332,7 +361,26 @@ const MainLayout: React.FC<{ user: User; onLogout: () => void; isConfigured: boo
                         <div className="overflow-hidden h-full">
                             <div className="flex h-full transition-transform duration-500 ease-in-out" style={{ transform: `translateX(-${activePanel * 100}%)`, width: '300%' }}>
                                 <div className="w-full h-full flex-shrink-0"><LeftPanel isUnfolded={true} onAnimationEnd={()=>{}} selectedBots={selectedBots} onSelectBot={handleSelectBot} bots={bots} onUpdateTokenLimit={handleUpdateBotTokenLimit} /></div>
-                                <div className="w-full h-full flex-shrink-0"><CenterPanel user={user} selectedBots={selectedBots} bots={bots} geminiApiKey={geminiApiKey} onOpenSettings={() => { console.log("Opening API Key Setup from CenterPanel"); setShowApiKeySetup(true); }} /></div>
+                                {showProjectView && currentProject ? (
+                                    <div className="w-full h-full flex-shrink-0">
+                                        <ProjectMode
+                                            project={currentProject}
+                                            onExit={handleExitProjectView}
+                                            geminiApiKey={geminiApiKey}
+                                        />
+                                    </div>
+                                ) : showProjectCreation && projectGoal ? (
+                                    <div className="w-full h-full flex-shrink-0">
+                                        <Boardroom
+                                            geminiApiKey={geminiApiKey}
+                                            initialGoal={projectGoal}
+                                            onProjectCreated={handleProjectCreationComplete}
+                                            onCancel={handleProjectCreationComplete}
+                                        />
+                                    </div>
+                                ) : (
+                                    <div className="w-full h-full flex-shrink-0"><CenterPanel user={user} selectedBots={selectedBots} bots={bots} geminiApiKey={geminiApiKey} onOpenSettings={() => { console.log("Opening API Key Setup from CenterPanel"); setShowApiKeySetup(true); }} onPromoteToProject={handlePromoteToProject} /></div>
+                                )}
                                 <div className="w-full h-full flex-shrink-0"><RightPanel user={user} onLogout={onLogout} isUnfolded={true} onAnimationEnd={()=>{}} /></div>
                             </div>
                         </div>
@@ -341,7 +389,26 @@ const MainLayout: React.FC<{ user: User; onLogout: () => void; isConfigured: boo
                 ) : (
                     <div className="flex flex-row items-stretch justify-center h-full gap-6">
                         <LeftPanel isUnfolded={isUnfolded} onAnimationEnd={handleLeftAnimationEnd} selectedBots={selectedBots} onSelectBot={handleSelectBot} bots={bots} onUpdateTokenLimit={handleUpdateBotTokenLimit} />
-                        <CenterPanel user={user} selectedBots={selectedBots} bots={bots} geminiApiKey={geminiApiKey} onOpenSettings={() => { console.log("Opening API Key Setup from CenterPanel"); setShowApiKeySetup(true); }} />
+                        {showProjectView && currentProject ? (
+                            <div className="w-full flex-shrink-0 lg:w-auto lg:flex-[2] z-20">
+                                <ProjectMode
+                                    project={currentProject}
+                                    onExit={handleExitProjectView}
+                                    geminiApiKey={geminiApiKey}
+                                />
+                            </div>
+                        ) : showProjectCreation && projectGoal ? (
+                             <div className="w-full flex-shrink-0 lg:w-auto lg:flex-[2] z-20">
+                                <Boardroom
+                                    geminiApiKey={geminiApiKey}
+                                    initialGoal={projectGoal}
+                                    onProjectCreated={handleProjectCreationComplete}
+                                    onCancel={handleProjectCreationComplete}
+                                />
+                             </div>
+                        ) : (
+                            <CenterPanel user={user} selectedBots={selectedBots} bots={bots} geminiApiKey={geminiApiKey} onOpenSettings={() => { console.log("Opening API Key Setup from CenterPanel"); setShowApiKeySetup(true); }} onPromoteToProject={handlePromoteToProject} />
+                        )}
                         <RightPanel user={user} onLogout={onLogout} isUnfolded={isUnfolded} onAnimationEnd={handleRightAnimationEnd} />
                     </div>
                 )}

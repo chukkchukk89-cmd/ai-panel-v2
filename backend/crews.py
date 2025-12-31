@@ -8,8 +8,8 @@ load_dotenv()
 
 # Initialize the LLMs
 # Make sure to have GROQ_API_KEY and GEMINI_API_KEY in your .env file
-groq_llm = ChatGroq(temperature=0, model_name="mixtral-8x7b-32768")
-gemini_llm = ChatGoogleGenerativeAI(model="gemini-pro", temperature=0.2)
+groq_llm = ChatGroq(temperature=0, model_name="mixtral-8x7b-32768", max_tokens=300)
+gemini_llm = ChatGoogleGenerativeAI(model="gemini-pro", temperature=0.2, max_output_tokens=300)
 
 
 # Define the agents
@@ -64,6 +64,92 @@ task3 = Task(
 boardroom_crew = Crew(
     agents=[specialist, generalist, critic],
     tasks=[task1, task2, task3],
+    process=Process.sequential,
+    verbose=2
+)
+
+# --- Project Planning Crew ---
+
+# Define agents for project planning
+project_manager = Agent(
+    role='Project Manager',
+    goal='Break down a high-level goal into actionable milestones and oversee the planning process.',
+    backstory='You are an experienced project manager, skilled at defining scope, identifying key phases, and structuring projects for success.',
+    verbose=True,
+    allow_delegation=False,
+    llm=gemini_llm # Using Gemini for strategic planning
+)
+
+task_creator = Agent(
+    role='Task Creator',
+    goal='Generate detailed, specific tasks for each milestone in a project plan.',
+    backstory='You are a meticulous task planner, able to identify all necessary steps, resources, and dependencies for successful execution.',
+    verbose=True,
+    allow_delegation=False,
+    llm=gemini_llm # Using Gemini for task detailing
+)
+
+plan_evaluator = Agent(
+    role='Plan Evaluator',
+    goal='Critique the generated project plan for completeness, feasibility, and potential risks, ensuring it meets the initial goal.',
+    backstory="You are a critical reviewer, specialized in identifying gaps, inconsistencies, and potential roadblocks in project plans.",
+    verbose=True,
+    allow_delegation=False,
+    llm=groq_llm # Using Groq for quick evaluation
+)
+
+# Define tasks for project planning
+plan_project_task = Task(
+    description=(
+        'Given the goal: "{goal}", break it down into 3-5 high-level milestones. '
+        'Each milestone should have a title and a brief description.'
+    ),
+    agent=project_manager,
+    expected_output='A JSON array of milestones, each with a "title" and "description" key.'
+)
+
+create_milestone_tasks = Task(
+    description=(
+        'For each of the following milestones: {milestones}, '
+        'generate 3-5 concrete, actionable tasks. '
+        'Each task should have a "title", "description", and a "status" (e.g., "pending", "in progress", "completed").'
+    ),
+    agent=task_creator,
+    context=[plan_project_task], # Context from the previous task
+    expected_output='A JSON object where keys are milestone titles and values are arrays of tasks. Each task is a JSON object with "title", "description", and "status" keys.'
+)
+
+evaluate_and_format_plan = Task(
+    description=(
+        'Given the initial goal: "{goal}", the generated milestones: {milestones}, '
+        'and the detailed tasks: {tasks}, '
+        'review the entire plan for coherence, completeness, and feasibility. '
+        'Then, format the entire project plan as a single JSON string. '
+        'The JSON should have the following structure: '
+        '{'
+        '  "title": "Project Title based on goal",'
+        '  "milestones": ['
+        '    {'
+        '      "title": "Milestone Title",'
+        '      "description": "Milestone Description",'
+        '      "tasks": ['
+        '        {"title": "Task Title", "description": "Task Description", "status": "pending"},'
+        '        ...'
+        '      ]'
+        '    },'
+        '    ...'
+        '  ]'
+        '}'
+    ),
+    agent=plan_evaluator,
+    context=[create_milestone_tasks], # Context from previous task
+    expected_output='A single JSON string representing the complete project plan as described.'
+)
+
+# Define the project planning crew
+project_planning_crew = Crew(
+    agents=[project_manager, task_creator, plan_evaluator],
+    tasks=[plan_project_task, create_milestone_tasks, evaluate_and_format_plan],
     process=Process.sequential,
     verbose=2
 )
